@@ -36,22 +36,18 @@ links.forEach(link => {
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-image: url('/海边少女与飞鸥.webp');
-      background-size: cover;
-      background-position: center;
-      background-attachment: fixed;
-      background-repeat: no-repeat;
-      color: #333;
+      background: #f8fafc;
+      color: #1f2937;
     }
     .container {
       display: flex;
       min-height: 100vh;
     }
     .sidebar {
-      width: 240px;
-      background: rgba(255, 255, 255, 0.6);
-      border-right: 1px solid #e0e0e0;
-      padding: 20px 0;
+      width: 280px;
+      background: #fff;
+      border-right: 1px solid #e5e7eb;
+      padding: 24px 16px;
       position: fixed;
       height: 100vh;
       overflow-y: auto;
@@ -59,43 +55,52 @@ links.forEach(link => {
     .sidebar h2 {
       font-size: 16px;
       font-weight: 600;
-      padding: 0 20px 12px;
-      color: #666;
-      border-bottom: 1px solid #eee;
-      margin-bottom: 10px;
+      padding: 0 4px 14px;
+      color: #475569;
+      border-bottom: 1px solid #eef0f3;
+      margin-bottom: 14px;
     }
     .tag-list {
       list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     .tag-list li {
-      padding: 8px 20px;
+      min-height: 38px;
+      padding: 8px 12px;
       cursor: pointer;
       font-size: 14px;
-      transition: background 0.2s;
-      display: flex;
-      justify-content: space-between;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+      display: inline-flex;
       align-items: center;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #fff;
+      color: #475569;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      user-select: none;
     }
     .tag-list li:hover {
-      background: #f0f0f0;
+      background: #f8fafc;
+      border-color: #cbd5e1;
     }
     .tag-list li.active {
-      background: #e6f7ff;
-      color: #1890ff;
-      font-weight: 500;
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.08);
+      font-weight: 600;
     }
-    .tag-count {
-      font-size: 12px;
-      color: #999;
-      background: #f0f0f0;
-      padding: 2px 8px;
-      border-radius: 10px;
+    .tag-list li:focus-visible {
+      outline: 2px solid #3b82f6;
+      outline-offset: 2px;
     }
     .main-content {
       flex: 1;
-      margin-left: 240px;
+      margin-left: 280px;
       padding: 24px;
-      background: rgba(255, 255, 255, 0.6);
+      background: #f8fafc;
     }
     .header {
       display: flex;
@@ -121,15 +126,15 @@ links.forEach(link => {
     }
     .links-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
       gap: 16px;
     }
     .link-card {
-      background: rgba(255, 255, 255, 0.6);
+      background: #fff;
       border: 1px solid #e0e0e0;
       border-radius: 8px;
       padding: 16px;
-      transition: box-shadow 0.2s, border-color 0.
+      transition: box-shadow 0.2s, border-color 0.2s;
     }
     .link-card:hover {
       box-shadow: 0 2px 8px rgba(0,0,0,0.12);
@@ -183,18 +188,28 @@ links.forEach(link => {
       color: #999;
       font-size: 12px;
     }
+    @media (max-width: 700px) {
+      .container { display: block; }
+      .sidebar {
+        width: 100%; height: auto; max-height: 40vh; position: static;
+        border-right: 0; border-bottom: 1px solid #e5e7eb;
+      }
+      .main-content { margin-left: 0; padding: 20px 16px; }
+      .header { align-items: stretch; flex-direction: column; gap: 14px; }
+      .search-box { width: 100%; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <aside class="sidebar">
       <h2>标签分类</h2>
-      <ul class="tag-list" id="tagList">
-        <li class="active" data-tag="all">
+      <ul class="tag-list" id="tagList" aria-label="按标签筛选">
+        <li class="active" data-tag="all" role="button" tabindex="0" aria-pressed="true">
           全部
         </li>
         {allTags.map(tag => (
-          <li data-tag={tag}>
+          <li data-tag={tag} role="button" tabindex="0" aria-pressed="false">
             {tag}
           </li>
         ))}
@@ -239,33 +254,43 @@ links.forEach(link => {
     const tagList = document.getElementById('tagList');
     const linksGrid = document.getElementById('linksGrid');
     const searchBox = document.getElementById('searchBox');
-    let currentTag = 'all';
+    const selectedTags = new Set();
     let currentSearch = '';
 
-    // 标签筛选
-    tagList.addEventListener('click', (e) => {
-      const li = e.target.closest('li');
-      if (!li) return;
-
-      document.querySelectorAll('.tag-list li').forEach(item => item.classList.remove('active'));
-      li.classList.add('active');
-
-      currentTag = li.dataset.tag;
+    function toggleTag(tag) {
+      if (tag === 'all') selectedTags.clear();
+      else if (selectedTags.has(tag)) selectedTags.delete(tag);
+      else selectedTags.add(tag);
+      updateTagState();
       filterLinks();
+    }
+
+    function updateTagState() {
+      tagList.querySelectorAll('li').forEach(item => {
+        const active = item.dataset.tag === 'all'
+          ? selectedTags.size === 0
+          : selectedTags.has(item.dataset.tag);
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    tagList.addEventListener('click', (e) => {
+      const item = e.target.closest('li');
+      if (item) toggleTag(item.dataset.tag);
     });
 
-    // 标签点击筛选
+    tagList.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const item = e.target.closest('li');
+      if (!item) return;
+      e.preventDefault();
+      toggleTag(item.dataset.tag);
+    });
+
     linksGrid.addEventListener('click', (e) => {
-      if (e.target.classList.contains('link-tag')) {
-        const tag = e.target.dataset.tag;
-        const li = document.querySelector(`.tag-list li[data-tag="${tag}"]`);
-        if (li) {
-          document.querySelectorAll('.tag-list li').forEach(item => item.classList.remove('active'));
-          li.classList.add('active');
-          currentTag = tag;
-          filterLinks();
-        }
-      }
+      const clickedTag = e.target.closest('.link-tag');
+      if (clickedTag) toggleTag(clickedTag.dataset.tag);
     });
 
     // 搜索
@@ -280,7 +305,8 @@ links.forEach(link => {
         const tags = card.dataset.tags || '';
         const title = card.dataset.title || '';
         const desc = card.dataset.desc || '';
-        const tagMatch = currentTag === 'all' || tags.split(',').includes(currentTag);
+        const cardTags = tags.split(',').filter(Boolean);
+        const tagMatch = selectedTags.size === 0 || [...selectedTags].some(tag => cardTags.includes(tag));
         const searchMatch = !currentSearch || title.includes(currentSearch) || desc.includes(currentSearch);
         card.style.display = (tagMatch && searchMatch) ? '' : 'none';
       });
