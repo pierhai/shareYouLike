@@ -62,6 +62,7 @@ function parseShareText(raw) {
     let provider = 'other';
     if (url.includes('pan.quark.cn')) provider = 'quark';
     else if (url.includes('pan.baidu.com')) provider = 'baidu';
+    else if (url.includes('drive.uc.cn') || url.includes('pan.uc.cn')) provider = 'uc';
     else if (url.includes('aliyundrive.com') || url.includes('alipan.com')) provider = 'aliyun';
     else if (url.includes('lanzou')) provider = 'lanzou';
 

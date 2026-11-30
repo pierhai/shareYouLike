@@ -5,6 +5,12 @@ import { join } from 'path';
 const linksPath = join(process.cwd(), '..', 'data', 'links.json');
 const linksData = JSON.parse(readFileSync(linksPath, 'utf-8'));
 const links = linksData.links || linksData;
+const providers = [
+  { id: 'quark', name: '夸克网盘' },
+  { id: 'baidu', name: '百度网盘' },
+  { id: 'uc', name: 'UC网盘' },
+];
+const providerNames = Object.fromEntries(providers.map(provider => [provider.id, provider.name]));
 
 // 将分类合并到标签中，生成所有标签列表
 const allTags = [...new Set(links.flatMap(link => {
@@ -96,6 +102,62 @@ links.forEach(link => {
       outline: 2px solid #3b82f6;
       outline-offset: 2px;
     }
+    .sidebar h2:not(:first-child) {
+      margin-top: 28px;
+    }
+    .provider-icon {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 22px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .provider-icon--quark {
+      color: #fff;
+      background: linear-gradient(145deg, #7c4dff, #4f46e5);
+      font-size: 15px;
+    }
+    .provider-icon--baidu {
+      color: #fff;
+      background: transparent;
+      background-image:
+        radial-gradient(circle at 50% 75%, #2878ff 0 4px, transparent 4.5px),
+        radial-gradient(circle at 24% 48%, #2878ff 0 3px, transparent 3.5px),
+        radial-gradient(circle at 40% 28%, #2878ff 0 3px, transparent 3.5px),
+        radial-gradient(circle at 62% 28%, #2878ff 0 3px, transparent 3.5px),
+        radial-gradient(circle at 78% 48%, #2878ff 0 3px, transparent 3.5px);
+      font-size: 0;
+    }
+    .provider-icon--uc {
+      color: #fff;
+      background: linear-gradient(145deg, #ff9c24, #f26a21);
+      font-size: 10px;
+      letter-spacing: -1px;
+    }
+    .provider-filter {
+      gap: 8px;
+    }
+    .provider-filter li {
+      gap: 8px;
+    }
+    .provider-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .provider-meta .provider-icon {
+      width: 18px;
+      height: 18px;
+      flex-basis: 18px;
+      border-radius: 6px;
+      font-size: 10px;
+    }
+    .provider-meta .provider-icon--quark { font-size: 12px; }
     .main-content {
       flex: 1;
       margin-left: 280px;
@@ -214,6 +276,17 @@ links.forEach(link => {
           </li>
         ))}
       </ul>
+      <h2>分享平台</h2>
+      <ul class="tag-list provider-filter" id="providerList" aria-label="按网盘平台筛选">
+        {providers.map(provider => (
+          <li data-provider={provider.id} role="button" tabindex="0" aria-pressed="false">
+            <span class:list={['provider-icon', 'provider-icon--' + provider.id]} aria-hidden="true">
+              {provider.id === 'quark' ? 'Q' : provider.id === 'uc' ? 'UC' : ''}
+            </span>
+            {provider.name}
+          </li>
+        ))}
+      </ul>
     </aside>
 
     <main class="main-content">
@@ -224,7 +297,7 @@ links.forEach(link => {
 
       <div class="links-grid" id="linksGrid">
         {links.map(link => (
-          <div class="link-card" data-tags={(link.tags || []).join(',')} data-title={(link.title || '').toLowerCase()} data-desc={(link.description || '').toLowerCase()}>
+          <div class="link-card" data-tags={(link.tags || []).join(',')} data-provider={link.provider || 'other'} data-title={(link.title || '').toLowerCase()} data-desc={(link.description || '').toLowerCase()}>
             <div class="link-title">
               <a href={link.url} target="_blank" rel="noopener noreferrer">
                 {link.title || link.url}
@@ -234,7 +307,12 @@ links.forEach(link => {
               <div class="link-desc">{link.description}</div>
             )}
             <div class="link-meta">
-              <span>🔗 {link.provider || '未知来源'}</span>
+              <span class="provider-meta">
+                <span class:list={['provider-icon', 'provider-icon--' + (link.provider || 'other')]} aria-hidden="true">
+                  {link.provider === 'quark' ? 'Q' : link.provider === 'uc' ? 'UC' : ''}
+                </span>
+                {providerNames[link.provider] || '其他网盘'}
+              </span>
               <span>📅 {link.publishedAt || '未知日期'}</span>
               {link.tags && link.tags.length > 0 && link.tags.map(tag => (
                 <span class="link-tag" data-tag={tag}>{tag}</span>
@@ -253,8 +331,10 @@ links.forEach(link => {
   <script>
     const tagList = document.getElementById('tagList');
     const linksGrid = document.getElementById('linksGrid');
+    const providerList = document.getElementById('providerList');
     const searchBox = document.getElementById('searchBox');
     const selectedTags = new Set();
+    const selectedProviders = new Set();
     let currentSearch = '';
 
     function toggleTag(tag) {
@@ -264,6 +344,34 @@ links.forEach(link => {
       updateTagState();
       filterLinks();
     }
+
+    function toggleProvider(provider) {
+      if (selectedProviders.has(provider)) selectedProviders.delete(provider);
+      else selectedProviders.add(provider);
+      updateProviderState();
+      filterLinks();
+    }
+
+    function updateProviderState() {
+      providerList.querySelectorAll('li').forEach(item => {
+        const active = selectedProviders.has(item.dataset.provider);
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    providerList.addEventListener('click', (e) => {
+      const item = e.target.closest('li');
+      if (item) toggleProvider(item.dataset.provider);
+    });
+
+    providerList.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const item = e.target.closest('li');
+      if (!item) return;
+      e.preventDefault();
+      toggleProvider(item.dataset.provider);
+    });
 
     function updateTagState() {
       tagList.querySelectorAll('li').forEach(item => {
@@ -307,8 +415,9 @@ links.forEach(link => {
         const desc = card.dataset.desc || '';
         const cardTags = tags.split(',').filter(Boolean);
         const tagMatch = selectedTags.size === 0 || [...selectedTags].some(tag => cardTags.includes(tag));
+        const providerMatch = selectedProviders.size === 0 || selectedProviders.has(card.dataset.provider);
         const searchMatch = !currentSearch || title.includes(currentSearch) || desc.includes(currentSearch);
-        card.style.display = (tagMatch && searchMatch) ? '' : 'none';
+        card.style.display = (tagMatch && providerMatch && searchMatch) ? '' : 'none';
       });
     }
   </script>

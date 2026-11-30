@@ -26,7 +26,7 @@
     },
     "provider": {
       "type": "string",
-      "enum": ["baidu", "aliyun", "quark", "lanzou", "onedrive", "google", "mega", "other"],
+      "enum": ["baidu", "aliyun", "quark", "uc", "lanzou", "onedrive", "google", "mega", "other"],
       "description": "Cloud drive provider"
     },
     "category": {
