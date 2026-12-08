@@ -261,7 +261,10 @@
     "url": "https://pan.quark.cn/s/9ca2b709f0e9",
     "accessCode": "",
     "provider": "quark",
-    "tags": ["软件","测试"],
+    "tags": [
+      "软件",
+      "测试"
+    ],
     "description": "",
     "status": "active",
     "publishedAt": "2026-11-30"
@@ -272,9 +275,22 @@
     "url": "https://pan.quark.cn/s/1113638303ca",
     "accessCode": "",
     "provider": "quark",
-    "tags": ["游戏"],
+    "tags": [
+      "游戏"
+    ],
     "description": "",
     "status": "active",
     "publishedAt": "2026-11-30"
+  },
+  {
+    "id": "eb20736815e7",
+    "title": "重生细胞b服",
+    "url": "https://pan.quark.cn/s/eb20736815e7",
+    "accessCode": "",
+    "provider": "quark",
+    "tags": [],
+    "description": "",
+    "status": "active",
+    "publishedAt": "2026-12-08"
   }
 ]
